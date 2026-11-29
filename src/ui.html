@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toycoin network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --deep: #07080d;
+    --bg: #0b0d14;
+    --card: #11141c;
+    --raised: #1a1e28;
+    --line: rgba(238, 240, 245, 0.08);
+    --line-2: rgba(238, 240, 245, 0.16);
+    --text: #eef0f5;
+    --text-2: #a3a9b8;
+    --muted: #7a8296;
+    --accent: #f2a93b;
+    --pos: #4cc38a;
+    --neg: #e5484d;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 400 14px/20px var(--sans); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .z { color: var(--accent); }
+
+  .app { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Sidebar */
+  aside {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 32px;
+    padding: 20px 16px 24px; background: var(--deep); border-right: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; font-size: 17px; font-weight: 500; }
+  .label { display: flex; justify-content: space-between; align-items: baseline; padding: 0 8px; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+  .label .mono { font-size: 12px; }
+  .nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .nodes button {
+    width: 100%; height: 36px; display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px;
+    padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--text-2); text-align: left; cursor: pointer;
+    transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+  }
+  .nodes button:hover { background: var(--card); color: var(--text); }
+  .nodes button[aria-current="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+  .nodes .h { color: var(--muted); font-size: 12px; }
+  .nodes .note { padding: 0 8px; color: var(--muted); font-size: 13px; }
+  .dot { justify-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--pos); }
+  .dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+
+  .wallet { display: grid; gap: 16px; padding: 0 8px; }
+  .wallet .label { padding: 0; margin: 0; }
+  .balance { font-size: 32px; line-height: 36px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .balance small { margin-left: 6px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .pending { margin-top: 4px; min-height: 16px; font-size: 12px; line-height: 16px; color: var(--muted); }
+  .addr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 4px 0 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text-2); font-size: 12px;
+  }
+  .icon-btn {
+    display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px;
+    background: none; color: var(--muted); cursor: pointer; transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+  }
+  .icon-btn:hover { background: var(--raised); color: var(--text); }
+  form { display: grid; gap: 12px; }
+  form label { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); }
+  .field {
+    width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--text); transition: border-color 0.15s var(--ease);
+  }
+  .field:hover { border-color: var(--line-2); }
+  .field::placeholder { color: var(--muted); }
+  select.field {
+    appearance: none; padding-right: 32px; cursor: pointer;
+    background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a8296' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  }
+  .with-unit { position: relative; }
+  .with-unit .field { padding-right: 52px; }
+  .with-unit span { position: absolute; right: 12px; top: 8px; color: var(--muted); font-size: 13px; pointer-events: none; }
+  .primary {
+    height: 40px; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 500; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); transition: background-color 0.15s var(--ease), transform 0.12s var(--ease);
+  }
+  .primary:hover { background: #ffffff; }
+  .primary:active { transform: scale(0.98); }
+  .primary:disabled { opacity: 0.6; cursor: default; }
+  .msg { min-height: 20px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+  .msg.ok { color: var(--pos); }
+  .msg.err { color: var(--neg); }
+
+  /* Main */
+  main { width: 100%; max-width: 1480px; padding: 24px 32px 48px; animation: enter 0.45s var(--ease) both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; }
+  .top p { margin: 4px 0 0; color: var(--text-2); }
+  .top .mono { font-size: 12px; color: var(--muted); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .stat { padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .stat .k { font-size: 13px; color: var(--text-2); }
+  .stat .v { margin-top: 8px; font-size: 28px; line-height: 32px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat .v small { margin-left: 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .stat .c { margin-top: 8px; font: 400 12px/16px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .head h2 { margin: 0; font-size: 15px; font-weight: 500; }
+  .head .meta { font-size: 12px; color: var(--muted); }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 12px; margin-top: 12px; }
+  .map-wrap { position: relative; }
+  #map { display: block; width: 100%; height: 440px; }
+  .ring { fill: none; stroke: var(--line); }
+  .link { stroke: rgba(238, 240, 245, 0.2); }
+  .link.off { stroke: var(--line-2); stroke-dasharray: 3 5; }
+  .node { cursor: pointer; }
+  .node .body { fill: var(--raised); stroke: var(--line-2); transition: stroke 0.15s var(--ease); }
+  .node:hover .body { stroke: rgba(238, 240, 245, 0.4); }
+  .node.sel .body { stroke: var(--text); stroke-width: 1.5; }
+  .node.off .body { fill: var(--card); stroke-dasharray: 3 4; }
+  .node .port { fill: var(--text); font: 500 13px var(--mono); text-anchor: middle; }
+  .node.off .port { fill: var(--muted); }
+  .node .meta { fill: var(--muted); font: 400 12px var(--mono); text-anchor: middle; }
+  .node .meta.b { fill: var(--text-2); }
+  .node .status { fill: var(--pos); stroke: var(--card); stroke-width: 3; paint-order: stroke; }
+  .node.off .status { fill: var(--card); stroke: var(--muted); stroke-width: 1.5; }
+  .pkt-block { fill: var(--accent); }
+  .pkt-tx { fill: var(--text); }
+  .ripple { fill: none; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ripple 0.8s var(--ease) forwards; }
+  .ripple.block { stroke: var(--accent); }
+  .ripple.tx { stroke: var(--text-2); }
+  .ripple.big { animation-duration: 1.2s; animation-name: ripple-big; }
+  @keyframes ripple { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
+  @keyframes ripple-big { from { transform: scale(1); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+  .map-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--text-2); }
+  .map-empty .mono { font-size: 12px; color: var(--muted); }
+  .key {
+    display: inline-block; padding: 0 6px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px;
+    background: var(--raised); color: var(--text-2); font: 400 12px/18px var(--mono);
+  }
+
+  .feed { list-style: none; margin: 0; padding: 8px 12px; height: 440px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--raised) transparent; }
+  .feed li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; padding: 10px 8px; }
+  .feed li + li { border-top: 1px solid var(--line); }
+  .feed li.enter { animation: enter 0.35s var(--ease) both; }
+  .feed p { margin: 0; }
+  .feed .s { margin-top: 2px; font: 400 12px/16px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed time { font: 400 12px/20px var(--mono); color: var(--muted); }
+  .feed .note { display: block; padding: 12px 8px; color: var(--muted); }
+  .mk { position: relative; height: 20px; }
+  .mk::before { content: ""; position: absolute; left: 4px; top: 6px; width: 8px; height: 8px; }
+  .mk.block::before { background: var(--accent); transform: rotate(45deg) scale(0.85); }
+  .mk.tx::before { left: 5px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--text-2); }
+  .mk.join::before { border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--pos); }
+  .mk.off::before { border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--neg); }
+
+  .chain { margin-top: 12px; }
+  .strip { display: flex; gap: 16px; padding: 20px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--raised) transparent; }
+  .blk {
+    position: relative; flex: 0 0 192px; display: grid; gap: 6px; padding: 14px 16px; text-align: left; cursor: pointer;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+  }
+  .blk + .blk::before { content: ""; position: absolute; left: -17px; top: 50%; width: 16px; height: 1px; background: var(--line-2); }
+  .blk:hover { border-color: var(--line-2); }
+  .blk[aria-pressed="true"] { background: var(--raised); border-color: rgba(238, 240, 245, 0.24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+  .blk.new { animation: enter 0.45s var(--ease) both; }
+  .blk.next { cursor: default; background: none; border-style: dashed; border-color: var(--line-2); }
+  .blk .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .blk .n { font-size: 15px; font-weight: 500; }
+  .blk .hash { font-size: 12px; color: var(--text-2); }
+  .blk .m { font-size: 12px; color: var(--muted); }
+
+  .detail { margin-top: 12px; }
+  .detail-body { display: grid; gap: 20px; padding: 20px; }
+  .fullhash { font: 400 13px/20px var(--mono); color: var(--text-2); overflow-wrap: anywhere; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .facts .k { font-size: 12px; color: var(--muted); }
+  .facts .v { margin-top: 4px; font: 400 13px/20px var(--mono); overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 0 12px 8px 0; text-align: left; font-weight: 400; font-size: 12px; color: var(--muted); }
+  td { padding: 10px 12px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  tr.cont td { border-top: 0; padding-top: 0; }
+  th.num, td.num { padding-right: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--raised); color: var(--text-2); font-size: 12px; line-height: 20px; }
+  td .m { margin-left: 6px; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 1180px) {
+    .stage { grid-template-columns: minmax(0, 1fr); }
+    .feed { height: 320px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 20px 16px 40px; }
+    .top { flex-direction: column; align-items: flex-start; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #map { height: 380px; }
+    .legend { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="1.75" y="6.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8.25 10h3.5" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="11.75" y="6.75" width="6.5" height="6.5" rx="1.5" fill="#f2a93b"/>
+      </svg>
+      Toycoin
+    </div>
+
+    <section>
+      <div class="label"><span>Nodes</span><span class="mono" id="online"></span></div>
+      <ul class="nodes" id="nodes"></ul>
+    </section>
+
+    <section class="wallet">
+      <div class="label"><span>Wallet</span><span class="mono" id="wallet-node"></span></div>
+      <div>
+        <div class="balance" id="balance">0<small>coins</small></div>
+        <div class="pending" id="pending"></div>
+      </div>
+      <div class="addr">
+        <span class="mono" id="addr"></span>
+        <button class="icon-btn" id="copy" type="button" aria-label="Copy address" title="Copy full address"></button>
+      </div>
+      <form id="send">
+        <label>Send to
+          <select class="field" id="to"></select>
+        </label>
+        <input class="field mono" id="other" placeholder="Recipient address" autocomplete="off" hidden>
+        <label>Amount
+          <span class="with-unit"><input class="field mono" id="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="0" required><span>coins</span></span>
+        </label>
+        <button class="primary" id="send-btn">Send coins</button>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+    </section>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div>
+        <h1>Network</h1>
+        <p id="summary">Looking for nodes</p>
+      </div>
+      <span class="mono" id="watching"></span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Chain height</div><div class="v" id="s-height">0</div><div class="c" id="s-height-c"></div></div>
+      <div class="stat"><div class="k">Hash rate</div><div class="v" id="s-rate">0</div><div class="c" id="s-rate-c"></div></div>
+      <div class="stat"><div class="k">Waiting transactions</div><div class="v" id="s-pool">0</div><div class="c">go into the next block</div></div>
+      <div class="stat"><div class="k">Coins issued</div><div class="v" id="s-coins">0</div><div class="c" id="s-coins-c"></div></div>
+    </div>
+
+    <div class="stage">
+      <section class="card">
+        <div class="head">
+          <h2>Topology</h2>
+          <div class="legend">
+            <span><svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" transform="rotate(45 5 5)" fill="#f2a93b"/></svg>Block</span>
+            <span><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3" fill="#eef0f5"/></svg>Transaction</span>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <svg id="map" role="img" aria-label="Nodes and their connections">
+            <g id="links"></g><g id="fx"></g><g id="dots"></g>
+          </svg>
+          <div class="map-empty" id="empty" hidden>
+            <div>No nodes found yet</div>
+            <div class="mono">Start one with <span class="key">toycoin 8001 9001</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Gossip</h2><span class="meta mono" id="feed-count"></span></div>
+        <ul class="feed" id="feed"></ul>
+      </section>
+    </div>
+
+    <section class="card chain">
+      <div class="head"><h2>Chain</h2><span class="meta" id="chain-meta"></span></div>
+      <div class="strip" id="strip"></div>
+    </section>
+
+    <section class="card detail" id="detail" hidden>
+      <div class="head"><h2 id="d-title"></h2><span class="meta" id="d-meta"></span></div>
+      <div class="detail-body">
+        <div class="fullhash" id="d-hash"></div>
+        <div class="facts" id="d-facts"></div>
+        <table>
+          <thead><tr><th>Type</th><th>From</th><th>To</th><th class="num">Coins</th></tr></thead>
+          <tbody id="d-txs"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// The dashboard polls every node's /api on this machine and draws the network from what they report.
+const $ = (s) => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const HOST = location.hostname || "127.0.0.1";
+const [LO, HI] = (new URLSearchParams(location.search).get("ports") || "9001-9008").split("-").map(Number);
+const PORTS = [];
+for (let p = LO; p <= (HI || LO); p++) PORTS.push(p);
+const OWN = Number(location.port);
+if (OWN && !PORTS.includes(OWN)) PORTS.unshift(OWN);
+const nodes = new Map(PORTS.map((ui) => [ui, { ui, online: false, data: null, rate: 0, at: 0, checked: 0 }]));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let wallet = OWN || PORTS[0];
+try { wallet = Number(localStorage.getItem("toycoin-wallet")) || wallet; } catch {}
+let booted = false, picked = null, follow = true;
+const seenBlocks = new Map(), seenTx = new Set(), sentFrom = new Map(), shownBlocks = new Set(), feed = [];
+
+// Formatting
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const short = (h, a = 6, b = 4) => (h ? `${h.slice(0, a)}…${h.slice(-b)}` : "unknown");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const ago = (t) => {
+  if (!t) return "";
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h`;
+};
+const hashRate = (r) => (r >= 1e6 ? [(r / 1e6).toFixed(2), "MH/s"] : [Math.round(r / 1e3), "kH/s"]);
+// Signature detail: the leading zeros of a hash are its proof of work, so they are lit.
+const lit = (h, len = h.length) => {
+  const z = h.match(/^0*/)[0].length;
+  return `<span class="z">${h.slice(0, Math.min(z, len))}</span>${h.slice(z, len)}${len < h.length ? "…" : ""}`;
+};
+const zeroBits = (h) => {
+  let bits = 0;
+  for (const c of h) {
+    const v = parseInt(c, 16);
+    if (v) return bits + Math.clz32(v) - 28;
+    bits += 4;
+  }
+  return bits;
+};
+
+// Node bookkeeping
+const known = () => [...nodes.values()].filter((n) => n.data).sort((a, b) => a.data.p2p - b.data.p2p);
+const live = () => known().filter((n) => n.online);
+const byAddress = (a) => known().find((n) => n.data.address === a);
+const name = (a) => { const n = byAddress(a); return n ? `Node ${n.data.p2p}` : short(a); };
+const current = () => (nodes.get(wallet)?.data ? nodes.get(wallet) : live()[0]);
+const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
+
+// Who receives what in a transaction: everything not going back to the sender.
+function transfer(tx, sender) {
+  const away = tx.outputs.filter(([owner]) => owner !== sender);
+  const list = away.length ? away : tx.outputs;
+  return { to: list[0]?.[0], amount: list.reduce((sum, [, v]) => sum + v, 0) };
+}
+
+function event(kind, title, sub) {
+  feed.unshift({ kind, title, sub, t: Date.now(), fresh: true });
+  feed.length = Math.min(feed.length, 60);
+}
+
+async function fetchNode(n) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 1500);
+  try {
+    const d = await (await fetch(`http://${HOST}:${n.ui}/api`, { signal: abort.signal, cache: "no-store" })).json();
+    const now = performance.now();
+    if (n.online && n.data) {
+      const r = Math.max(0, (d.hashes - n.data.hashes) / ((now - n.at) / 1000));
+      n.rate = n.rate ? n.rate * 0.6 + r * 0.4 : r;
+    }
+    if (!n.online && booted) event("join", `Node ${d.p2p} joined`, `web UI on port ${n.ui}`);
+    Object.assign(n, { online: true, data: d, at: now });
+  } catch {
+    if (n.online) event("off", `Node ${n.data.p2p} went offline`, "its last known state is kept");
+    Object.assign(n, { online: false, rate: 0 });
+  } finally {
+    clearTimeout(timer);
+    n.checked = performance.now();
+  }
+}
+
+async function poll() {
+  await Promise.all(live().map(fetchNode));
+  update();
+  setTimeout(poll, 700);
+}
+
+async function scan() {
+  await Promise.all([...nodes.values()].filter((n) => !n.online).map(fetchNode));
+  update();
+  setTimeout(scan, 4000);
+}
+
+// Turn changes between polls into gossip events and animations.
+function update() {
+  for (const n of live()) {
+    for (const b of [...n.data.blocks].reverse()) {
+      if (seenBlocks.has(b.hash)) continue;
+      seenBlocks.set(b.hash, booted ? Date.now() : 0);
+      b.txs.slice(1).forEach((tx) => seenTx.add(tx.id));
+      if (!booted || !b.txs.length) continue;
+      const miner = b.txs[0].outputs[0][0], moved = b.txs.length - 1;
+      const what = moved ? `${moved} transfer${moved > 1 ? "s" : ""}` : "reward only";
+      event("block", `#${b.height} mined by ${esc(name(miner))}`, `${lit(b.hash, 16)} · ${what}`);
+      const m = byAddress(miner);
+      if (m?.online) flood(m.ui, "block");
+    }
+  }
+  for (const n of live()) {
+    for (const tx of n.data.mempool) {
+      if (seenTx.has(tx.id)) continue;
+      seenTx.add(tx.id);
+      if (!booted) continue;
+      const origin = sentFrom.get(tx.id) ?? byAddress(tx.from)?.ui ?? n.ui;
+      const sender = tx.from || nodes.get(origin).data.address;
+      const { to, amount } = transfer(tx, sender);
+      event("tx", `${esc(name(sender))} sent ${fmt(amount)} coins to ${esc(name(to))}`, `tx ${tx.id.slice(0, 16)}… · waiting`);
+      if (nodes.get(origin)?.online) flood(origin, "tx");
+    }
+  }
+  render();
+}
+
+// Connections: each outgoing link is reported by the node that opened it (its local port is not
+// its listening port), and the remote port is the other node's listening port.
+function links() {
+  const all = known(), byPort = new Map(all.map((n) => [n.data.p2p, n])), out = new Map();
+  for (const n of all) {
+    for (const [local, remote] of n.data.peers) {
+      const m = byPort.get(remote);
+      if (local === n.data.p2p || !m || m === n) continue;
+      out.set([n.ui, m.ui].sort((a, b) => a - b).join(), [n, m]);
+    }
+  }
+  return [...out.values()];
+}
+
+// Map
+const svg = $("#map");
+let W = 800, H = 440, pos = new Map();
+new ResizeObserver(([e]) => {
+  W = Math.round(e.contentRect.width);
+  H = Math.round(e.contentRect.height);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  drawMap();
+}).observe(svg);
+
+function layout(list) {
+  pos = new Map();
+  const cx = W / 2, cy = H / 2 - 16, rx = Math.min(W / 2 - 100, H * 0.7), ry = H / 2 - 92;
+  const start = list.length === 2 ? Math.PI : -Math.PI / 2;
+  list.forEach((n, i) => {
+    const a = start + (i * 2 * Math.PI) / list.length;
+    pos.set(n.ui, list.length === 1 ? { x: cx, y: cy } : { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
+  });
+}
+
+function drawMap() {
+  const list = known(), sel = current()?.ui, cx = W / 2, cy = H / 2 - 16;
+  layout(list);
+  const rings = [0.22, 0.4, 0.58].map((f) => `<circle class="ring" cx="${cx}" cy="${cy}" r="${Math.round(H * f)}"/>`).join("");
+  const edges = links().map(([a, b]) => {
+    const p = pos.get(a.ui), q = pos.get(b.ui);
+    return `<line class="link${a.online && b.online ? "" : " off"}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
+  }).join("");
+  const dots = list.map((n) => {
+    const p = pos.get(n.ui), d = n.data, [r, unit] = hashRate(n.rate);
+    return `<g class="node${n.ui === sel ? " sel" : ""}${n.online ? "" : " off"}" data-ui="${n.ui}" transform="translate(${p.x} ${p.y})">
+      <title>Node ${d.p2p}, web UI on port ${n.ui}</title>
+      <circle class="body" r="30"/>
+      <text class="port" y="5">${d.p2p}</text>
+      <circle class="status" cx="21" cy="-21" r="4"/>
+      <text class="meta b" y="54">#${d.height} · ${fmt(d.balance)} coins</text>
+      <text class="meta" y="70">${n.online ? `${r} ${unit}` : "offline"}</text>
+    </g>`;
+  }).join("");
+  setHTML($("#links"), list.length ? rings + edges : rings);
+  setHTML($("#dots"), dots);
+  $("#empty").hidden = list.length > 0 || !booted;
+}
+
+// Gossip animation: a block or transaction leaves its origin and every node that receives it
+// for the first time relays it to all its other peers, exactly like the protocol floods.
+const flights = [];
+let raf = 0;
+const HOP = 640, PAUSE = 90, ease = (k) => 1 - Math.pow(1 - k, 3);
+
+function flood(origin, kind) {
+  if (document.hidden) return;
+  ripple(origin, kind, true);
+  if (reduced) return;
+  const adj = new Map();
+  for (const [a, b] of links()) {
+    if (!a.online || !b.online) continue;
+    adj.set(a.ui, [...(adj.get(a.ui) || []), b.ui]);
+    adj.set(b.ui, [...(adj.get(b.ui) || []), a.ui]);
+  }
+  relay({ kind, adj, reached: new Set([origin]) }, origin, null, performance.now());
+}
+
+function relay(wave, from, back, t) {
+  for (const to of wave.adj.get(from) || []) if (to !== back) flights.push({ wave, from, to, start: t + PAUSE, el: null });
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+
+function frame(t) {
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const f = flights[i], p = pos.get(f.from), q = pos.get(f.to), k = (t - f.start) / HOP;
+    if (k < 0) continue;
+    if (!p || !q || k >= 1) {
+      f.el?.remove();
+      flights.splice(i, 1);
+      if (p && q && k < 3 && !f.wave.reached.has(f.to)) { // k >= 3: the tab was in the background, drop it
+        f.wave.reached.add(f.to);
+        ripple(f.to, f.wave.kind);
+        relay(f.wave, f.to, f.from, t);
+      }
+      continue;
+    }
+    if (!f.el) {
+      const block = f.wave.kind === "block";
+      f.el = document.createElementNS(NS, block ? "rect" : "circle");
+      if (block) for (const [a, v] of [["x", -4], ["y", -4], ["width", 8], ["height", 8]]) f.el.setAttribute(a, v);
+      else f.el.setAttribute("r", 3);
+      f.el.setAttribute("class", block ? "pkt-block" : "pkt-tx");
+      $("#fx").append(f.el);
+    }
+    const e = ease(k);
+    f.el.setAttribute("transform", `translate(${p.x + (q.x - p.x) * e} ${p.y + (q.y - p.y) * e})${f.wave.kind === "block" ? " rotate(45)" : ""}`);
+  }
+  raf = flights.length ? requestAnimationFrame(frame) : 0;
+}
+
+function ripple(ui, kind, big = false) {
+  const p = pos.get(ui);
+  if (!p) return;
+  const c = document.createElementNS(NS, "circle");
+  for (const [a, v] of [["cx", p.x], ["cy", p.y], ["r", 30], ["class", `ripple ${kind}${big ? " big" : ""}`]]) c.setAttribute(a, v);
+  setTimeout(() => c.remove(), 1300);
+  $("#fx").append(c);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { flights.length = 0; $("#fx").replaceChildren(); }
+});
+
+// Rendering
+function render() {
+  const list = known(), on = live(), me = current();
+  const range = `${HOST}:${PORTS[0]}–${PORTS[PORTS.length - 1]}`;
+  $("#watching").textContent = `Watching ${range}`;
+  $("#summary").textContent = list.length
+    ? `${on.length} of ${list.length} nodes online, gossiping over TCP`
+    : booted ? `No nodes answered on ${range}` : "Looking for nodes";
+  $("#online").textContent = list.length ? `${on.length} online` : "";
+  setHTML($("#nodes"), list.map((n) => `<li><button type="button" data-ui="${n.ui}" aria-current="${n === me}">
+      <span class="dot${n.online ? "" : " off"}"></span><span>Node ${n.data.p2p}</span>
+      <span class="h mono">${n.online ? `#${n.data.height}` : "offline"}</span></button></li>`).join("")
+    || `<li class="note">${booted ? "None found" : "Scanning"}</li>`);
+  renderWallet(me, list);
+  renderStats(me, on);
+  drawMap();
+  renderFeed();
+  renderChain(me, on);
+}
+
+function renderWallet(me, list) {
+  $("#wallet-node").textContent = me ? `Node ${me.data.p2p}` : "";
+  if (!me) return;
+  const { address, balance, mempool } = me.data;
+  setHTML($("#balance"), `${fmt(balance)}<small>coins</small>`);
+  let out = 0, inc = 0;
+  for (const tx of mempool) {
+    if (tx.from === address) out += transfer(tx, address).amount;
+    else inc += tx.outputs.filter(([o]) => o === address).reduce((s, [, v]) => s + v, 0);
+  }
+  $("#pending").textContent = [out && `${fmt(out)} out`, inc && `${fmt(inc)} in`].filter(Boolean).join(" · ") + (out || inc ? " waiting for a block" : "");
+  $("#addr").textContent = short(address, 10, 8);
+  $("#copy").dataset.address = address;
+  const to = $("#to"), keep = to.value;
+  setHTML(to, list.filter((n) => n !== me).map((n) => `<option value="${n.data.address}">Node ${n.data.p2p} · ${short(n.data.address)}</option>`).join("")
+    + `<option value="other">Another address</option>`);
+  if ([...to.options].some((o) => o.value === keep)) to.value = keep;
+  $("#other").hidden = to.value !== "other";
+}
+
+function renderStats(me, on) {
+  const tip = me?.data.blocks[0];
+  $("#s-height").textContent = fmt(me?.data.height ?? 0);
+  const t = tip && seenBlocks.get(tip.hash);
+  $("#s-height-c").textContent = tip ? (t ? `last block ${ago(t)} ago` : `tip ${tip.hash.slice(0, 12)}…`) : "";
+  const [r, unit] = hashRate(on.reduce((s, n) => s + n.rate, 0));
+  setHTML($("#s-rate"), `${r}<small>${unit}</small>`);
+  $("#s-rate-c").textContent = `${on.length} node${on.length === 1 ? "" : "s"}, one core each`;
+  $("#s-pool").textContent = fmt(me?.data.mempool.length ?? 0);
+  const reward = me?.data.blocks.find((b) => b.height)?.txs[0].outputs[0][1] ?? 50;
+  $("#s-coins").textContent = fmt((me?.data.height ?? 0) * reward);
+  $("#s-coins-c").textContent = `${reward} per block, no fees`;
+}
+
+function renderFeed() {
+  $("#feed-count").textContent = feed.length ? `${feed.length} events` : "";
+  setHTML($("#feed"), feed.length
+    ? feed.map((e) => `<li${e.fresh ? ' class="enter"' : ""}><span class="mk ${e.kind}"></span>
+        <div><p>${e.title}</p><p class="s">${e.sub}</p></div><time>${ago(e.t)}</time></li>`).join("")
+    : `<li><span class="note">New blocks and transactions appear here as nodes gossip them.</span></li>`);
+  feed.forEach((e) => (e.fresh = false));
+}
+
+function renderChain(me, on) {
+  const strip = $("#strip");
+  if (!me) { setHTML(strip, ""); $("#detail").hidden = true; $("#chain-meta").textContent = ""; return; }
+  $("#chain-meta").textContent = `Longest chain seen by Node ${me.data.p2p}`;
+  const blocks = [...me.data.blocks].reverse(), tip = blocks[blocks.length - 1];
+  if (picked && !blocks.some((b) => b.hash === picked)) picked = null;
+  const chosen = blocks.find((b) => b.hash === picked) || tip;
+  const cards = blocks.map((b) => {
+    const isNew = booted && !shownBlocks.has(b.hash);
+    shownBlocks.add(b.hash);
+    const have = on.filter((n) => n.data.blocks.some((x) => x.hash === b.hash)).length;
+    const miner = b.txs[0]?.outputs[0]?.[0];
+    return `<button type="button" class="blk${isNew ? " new" : ""}" data-hash="${b.hash}" aria-pressed="${b === chosen}">
+      <span class="row"><span class="n">#${b.height}</span><span class="m mono">${ago(seenBlocks.get(b.hash))}</span></span>
+      <span class="hash mono">${b.height ? lit(b.hash, 14) : "genesis"}</span>
+      <span class="m">${b.height ? `${esc(name(miner))} · ${b.txs.length} tx` : "Start of the chain"}</span>
+      <span class="m mono">on ${have} of ${on.length} nodes</span></button>`;
+  }).join("");
+  const next = `<div class="blk next"><span class="row"><span class="n">#${tip.height + 1}</span><span class="m mono">next</span></span>
+      <span class="hash mono">being mined</span><span class="m">${me.data.mempool.length} waiting tx</span>
+      <span class="m mono">every node is hashing</span></div>`;
+  setHTML(strip, cards + next);
+  if (follow) strip.scrollLeft = strip.scrollWidth;
+  renderDetail(chosen, blocks);
+}
+
+function renderDetail(b, blocks) {
+  $("#detail").hidden = false;
+  const prev = blocks[blocks.indexOf(b) - 1], miner = b.txs[0]?.outputs[0]?.[0];
+  $("#d-title").textContent = `Block #${b.height}`;
+  $("#d-meta").textContent = b.height ? `Mined by ${name(miner)}` : "Genesis block, the same on every node";
+  setHTML($("#d-hash"), b.height ? lit(b.hash) : b.hash);
+  const facts = [
+    ["Proof of work", b.height ? `${zeroBits(b.hash)} leading zero bits` : "none"],
+    ["Nonce", fmt(b.nonce)],
+    ["Previous block", prev ? `#${prev.height} ${prev.height ? lit(prev.hash, 12) : "genesis"}` : b.height ? "older than shown" : "none"],
+    ["Transactions", `${b.txs.length}`],
+  ];
+  setHTML($("#d-facts"), facts.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join(""));
+  const rows = b.txs.map((tx, i) => i === 0
+    ? `<tr><td><span class="tag">Reward</span></td><td class="muted">New coins</td><td>${esc(name(tx.outputs[0][0]))}</td><td class="num">${fmt(tx.outputs[0][1])}</td></tr>`
+    : tx.outputs.map(([owner, v], j) => `<tr${j ? ' class="cont"' : ""}>
+        <td>${j ? "" : `<span class="tag">Transfer</span><span class="m">${tx.inputs} in, ${tx.outputs.length} out</span>`}</td>
+        <td>${j ? "" : esc(name(tx.from))}</td>
+        <td>${esc(name(owner))}${owner === tx.from ? '<span class="m">change</span>' : ""}</td>
+        <td class="num">${fmt(v)}</td></tr>`).join("")).join("");
+  setHTML($("#d-txs"), rows || `<tr><td colspan="4" class="muted">No transactions</td></tr>`);
+}
+
+// Interaction
+function pick(ui) {
+  wallet = ui;
+  picked = null;
+  follow = true;
+  try { localStorage.setItem("toycoin-wallet", ui); } catch {}
+  $("#msg").textContent = "";
+  render();
+}
+$("#nodes").addEventListener("click", (e) => { const b = e.target.closest("button[data-ui]"); if (b) pick(Number(b.dataset.ui)); });
+$("#dots").addEventListener("click", (e) => { const g = e.target.closest(".node"); if (g) pick(Number(g.dataset.ui)); });
+$("#strip").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-hash]");
+  if (!b) return;
+  picked = b.dataset.hash;
+  render();
+});
+$("#strip").addEventListener("scroll", (e) => {
+  const s = e.currentTarget;
+  follow = s.scrollLeft + s.clientWidth >= s.scrollWidth - 24;
+});
+$("#to").addEventListener("change", () => { $("#other").hidden = $("#to").value !== "other"; });
+
+const COPY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
+const CHECK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+$("#copy").innerHTML = COPY;
+$("#copy").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  try { await navigator.clipboard.writeText(btn.dataset.address || ""); } catch { return; }
+  btn.innerHTML = CHECK;
+  setTimeout(() => (btn.innerHTML = COPY), 1200);
+});
+
+$("#send").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const me = current(), msg = $("#msg"), btn = $("#send-btn");
+  if (!me) return;
+  const to = $("#to").value === "other" ? $("#other").value.trim() : $("#to").value;
+  const amount = $("#amount").value;
+  btn.disabled = true;
+  try {
+    const res = await (await fetch(`http://${HOST}:${me.ui}/send?to=${encodeURIComponent(to)}&amount=${encodeURIComponent(amount)}`)).json();
+    const txid = res.msg.match(/[0-9a-f]{64}/)?.[0];
+    if (txid) sentFrom.set(txid, me.ui);
+    msg.className = `msg ${txid ? "ok" : "err"}`;
+    msg.textContent = txid ? `Sent ${fmt(amount)} coins, tx ${short(txid)}` : res.msg;
+    if (txid) $("#amount").value = "";
+  } catch {
+    msg.className = "msg err";
+    msg.textContent = `Node ${me.data.p2p} is not answering`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+(async () => {
+  await Promise.all([...nodes.values()].map(fetchNode));
+  update();
+  booted = true;
+  render();
+  poll();
+  setTimeout(scan, 4000);
+})();
+</script>
+</body>
+</html>

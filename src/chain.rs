@@ -7,7 +7,7 @@ use std::collections::HashMap;
 pub const REWARD: u64 = 50;
 /// Required number of leading zero bits in a block hash (fixed, no difficulty adjustment).
 #[cfg(not(test))]
-const DIFFICULTY: u32 = 22;
+const DIFFICULTY: u32 = 24;
 #[cfg(test)]
 const DIFFICULTY: u32 = 8;
 
