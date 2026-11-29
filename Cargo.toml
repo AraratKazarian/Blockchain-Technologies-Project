@@ -1,0 +1,7 @@
+[package]
+name = "toycoin"
+version = "0.1.0"
+edition = "2021"
+
+# No dependencies: SHA-256, secp256k1 and ECDSA are implemented in src/crypto.rs.
+[dependencies]
